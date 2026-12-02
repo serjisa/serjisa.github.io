@@ -83,7 +83,7 @@ We go through them from the simplest.
 
 ## 6. Graph level: BBKNN, and the two failure modes
 
-**BBKNN (batch-balanced k-nearest neighbours).** In an ordinary kNN graph, each cell is connected to its k nearest cells, whatever their batch. In BBKNN each cell is connected to its nearest neighbours **in each batch separately**. With three batches and one neighbour per batch, each cell still gets three edges, but one goes to each batch. The graph thus forcibly connects cells across batches, and clustering and UMAP built on it no longer split by batch. The PCA space itself is not changed and still contains the batch effect.
+**BBKNN (batch-balanced k-nearest neighbours).** In an ordinary kNN graph, each cell is connected to its $k$ nearest cells, whatever their batch. In BBKNN each cell is connected to its nearest neighbours **in each batch separately**. With three batches and one neighbour per batch, each cell still gets three edges, but one goes to each batch. The graph thus forcibly connects cells across batches, and clustering and UMAP built on it no longer split by batch. The PCA space itself is not changed and still contains the batch effect.
 
 BBKNN is one of the earliest and simplest methods. It is fast and convenient in Python, but it is rarely the method of choice now. It is, however, the easiest way to see how batch correction can fail. It relies on an assumption: the nearest cell in another batch is the true counterpart of a cell. This often fails in two ways.
 
@@ -100,7 +100,7 @@ Methods can be placed along an axis from more prone to undercorrection to more p
 
 ## 7. Mutual nearest neighbours (MNN)
 
-Most batch correction methods are built on one idea that filters the cross-batch neighbours: **mutual nearest neighbours**. A pair of cells from two batches is kept only if each is among the other's k nearest neighbours.
+Most batch correction methods are built on one idea that filters the cross-batch neighbours: **mutual nearest neighbours**. A pair of cells from two batches is kept only if each is among the other's $k$ nearest neighbours.
 
 **Why this helps.** In BBKNN every cell is forced to have cross-batch neighbours, even a cell with no real counterpart in the other batch. Its edges are typically one-sided: the cell it points to has better matches elsewhere, so the pair isn't mutual and is dropped. Mutual pairs tend to form between cells that really correspond, so MNN can be seen as a clean-up of the kNN graph that removes one-sided edges. It reduces overcorrection but doesn't eliminate it: if two unrelated types B and C are each other's best matches, MNN will still pair them.
 
@@ -128,7 +128,7 @@ Each correction step is linear within a cluster, but because cells are moved by 
 
 **Sensitivity.** Unlike UMAP, where 20 or 50 PCs give nearly the same picture, Harmony's result can change noticeably with the number of PCs it receives, because of the iterative clustering.
 
-**Parameters.** Harmony has two main hyperparameters. **θ (theta)** sets the strength of the diversity penalty: higher values push harder toward clusters that mix batches, i.e., stronger integration. **λ (lambda)** regularizes the correction itself (a ridge penalty): smaller values allow larger, more aggressive corrections. Documentation gives only a rough idea of their effect. A real feel for them comes from integrating several datasets with different settings and watching what changes, which is one reason to learn one method well rather than trying many superficially.
+**Parameters.** Harmony has two main hyperparameters. **$\theta$ (theta)** sets the strength of the diversity penalty: higher values push harder toward clusters that mix batches, i.e., stronger integration. **$\lambda$ (lambda)** regularizes the correction itself (a ridge penalty): smaller values allow larger, more aggressive corrections. Documentation gives only a rough idea of their effect. A real feel for them comes from integrating several datasets with different settings and watching what changes, which is one reason to learn one method well rather than trying many superficially.
 
 ## 9. Expression level: Seurat anchors
 

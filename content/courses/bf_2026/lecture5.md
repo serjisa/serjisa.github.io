@@ -36,7 +36,7 @@ Imagine two genes expressed at exactly the same level in all cells. One cell hap
 
 **Fix: normalize by library size.** Divide each cell's counts by its total count (and multiply by a common constant, e.g., 10,000 or the median total). This removes most of the depth effect. In scanpy: `sc.pp.normalize_total(adata)`.
 
-**Which constant.** Common choices are counts per million (CPM, 10⁶), counts per 10,000 (CP10k), and the median total count across cells. Without a log they would differ only by a global scale. Because a log(x + 1) follows, the constant matters slightly: the larger it is, the larger normalized values are relative to the pseudocount 1, which changes how strongly small values are compressed. Strong effects don't depend on this choice, but borderline ones can. Scaling to the median keeps a typical cell's values on its original count scale, which is a sensible default.
+**Which constant.** Common choices are counts per million (CPM, $10^{6}$), counts per 10,000 (CP10k), and the median total count across cells. Without a log they would differ only by a global scale. Because $\log(x + 1)$ follows, the constant matters slightly: the larger it is, the larger normalized values are relative to the pseudocount 1, which changes how strongly small values are compressed. Strong effects don't depend on this choice, but borderline ones can. Scaling to the median keeps a typical cell's values on its original count scale, which is a sensible default.
 
 **After division, values are no longer counts.** Normalized values are not integers, so strictly they no longer follow a negative binomial. Treating them as approximately NB is fine in practice, especially with median scaling, where most cells are rescaled only moderately.
 
@@ -44,7 +44,7 @@ Imagine two genes expressed at exactly the same level in all cells. One cell hap
 
 ## 3. Problem 2: the curse of dimensionality, and rank
 
-**The curse of dimensionality.** As the number of dimensions grows, distances between points become more and more alike. A simple experiment shows this: scatter 10 points uniformly at random in \[0, 1\]^d and compare the largest pairwise distance with the smallest.
+**The curse of dimensionality.** As the number of dimensions grows, distances between points become more and more alike. A simple experiment shows this: scatter 10 points uniformly at random in the unit cube $[0, 1]^d$ and compare the largest pairwise distance with the smallest.
 
 - In 1 dimension the ratio can be over 100.
 - In 2 dimensions it may be \~25, and in 3 dimensions \~3.
@@ -55,7 +55,7 @@ When all distances look alike, nearest neighbours, clusters and classifiers stop
 **Rank: the dimensions that actually matter.** What counts is not how many coordinates the data have, but the **rank** of the space they occupy — the number of independent directions (degrees of freedom).
 
 - Points lying on a flat sheet embedded in 3D have three coordinates but rank 2.
-- If gene 1 always equals 2 × gene 2, two measured genes give a space of rank 1.
+- If gene 1 always equals twice gene 2 ($x_1 = 2x_2$), two measured genes give a space of rank 1.
 
 Genes are strongly correlated (co-regulated modules), so cell states live in a space of much lower rank than 20,000 — typically tens of dimensions. Noise hides this: scatter around the true low-rank structure makes the measured data formally full-rank. The task, then, is to find the low-rank subspace and treat the rest as noise.
 
@@ -63,33 +63,33 @@ Genes are strongly correlated (co-regulated modules), so cell states live in a s
 
 PCA and SVD (singular value decomposition) are two formulations of the same procedure, applied to centred data. Textbooks introduce them in different ways (via SVD, via the covariance matrix, via maximum variance), which is confusing at first. All of them describe the same thing, and it is worth working through why.
 
-**A matrix as a transformation.** We usually think of the data matrix as a stack of cell vectors. In linear algebra, though, a matrix is a linear transformation. Any matrix *M* can be written as
+**A matrix as a transformation.** We usually think of the data matrix as a stack of cell vectors. In linear algebra, though, a matrix is a linear transformation. Any matrix $M$ can be written as
 
-```latex
+$$
 M = U \Sigma V^{T}
-```
+$$
 
-This reads as a rotation (*V*ᵀ), a stretching along the axes (Σ), and another rotation (*U*).
+This reads as a rotation ($V^{T}$), a stretching along the axes ($\Sigma$), and another rotation ($U$).
 
-- *U* and *V* are orthonormal: their columns are perpendicular unit vectors.
-- Σ is diagonal. Its entries, the **singular values**, say how strongly each direction is stretched.
+- $U$ and $V$ are orthonormal: their columns are perpendicular unit vectors.
+- $\Sigma$ is diagonal. Its entries, the **singular values**, say how strongly each direction is stretched.
 - The "rotated axes" are linear combinations of genes.
 
-**Truncation: the best low-rank approximation.** Keep only the k largest singular values and set the rest to zero. The product then has rank k, and it is the **best rank-k approximation** of the data (the Eckart–Young theorem). No other rank-k subspace gives a smaller sum of *squared* distances from the original points to their projections.
+**Truncation: the best low-rank approximation.** Keep only the $k$ largest singular values and set the rest to zero. The product then has rank $k$, and it is the **best rank-$k$ approximation** of the data (the Eckart–Young theorem). No other rank-$k$ subspace gives a smaller sum of *squared* distances from the original points to their projections.
 
 **Two equivalent views of PCA.**
 
 - The subspace that minimizes squared projection distances (reconstruction error).
-- The subspace that maximizes the variance of the projected points (for k components, the total variance, i.e. the trace of the covariance).
+- The subspace that maximizes the variance of the projected points (for $k$ components, the total variance, i.e. the trace of the covariance).
 
 Both give the same answer.
 
 **What PCA returns: two matrices.**
 
-- **Scores** (cells × k): the coordinates of each cell in the low-rank space. Stored in `adata.obsm["X_pca"]`.
-- **Loadings** (genes × k): how each gene contributes to each component. Stored in `adata.varm["PCs"]`.
+- **Scores** (cells × $k$): the coordinates of each cell in the low-rank space. Stored in `adata.obsm["X_pca"]`.
+- **Loadings** (genes × $k$): how each gene contributes to each component. Stored in `adata.varm["PCs"]`.
 
-Their product reconstructs a (centred) approximation of the original matrix, which looks 20,000-dimensional but has rank k.
+Their product reconstructs a (centred) approximation of the original matrix, which looks 20,000-dimensional but has rank $k$.
 
 A helpful picture for biologists is to think of components as **gene modules**. A cell's scores tell how active each module is in it; a gene's loadings tell how much it contributes to each module. A gene's reconstructed expression in a cell is the sum over modules of (module activity × gene's weight in that module). Bear in mind that PCA components are mathematical directions, not necessarily biological programmes.
 
@@ -120,29 +120,29 @@ Strictly, drawing from a hat is binomial (or hypergeometric) sampling. When each
 
 **The key property: variance equals mean.** Highly expressed genes have larger variance purely from sampling, so on raw counts they would dominate PCA. A plot of variance against mean across genes would lie on the diagonal.
 
-**Variance-stabilizing transformation.** For Poisson data, the **square root** (more precisely, the Anscombe transform 2√(x + 3/8)) makes the variance approximately constant and the distribution closer to symmetric, which PCA can handle.
+**Variance-stabilizing transformation.** For Poisson data, the **square root** (more precisely, the Anscombe transform $2\sqrt{x + 3/8}$) makes the variance approximately constant and the distribution closer to symmetric, which PCA can handle.
 
 ## 7. Overdispersion and the negative binomial
 
 In real data, even in a homogeneous cell line sorted to a single state, the variance grows **faster than the mean**. A gene with a mean of 100 counts can have a variance of thousands. This excess over Poisson is called **overdispersion**. Note the definition: Poisson variance equal to the mean is *not* overdispersion, however large it is. Overdispersion means variance greater than the mean.
 
-**Where it comes from.** In the hat model, the hat itself is not identical from draw to draw. Cells of the same type differ stochastically (transcriptional bursting). Library preparation also adds variation: in one run slightly more molecules are lost than in another. So the Poisson rate λ is not fixed but varies.
+**Where it comes from.** In the hat model, the hat itself is not identical from draw to draw. Cells of the same type differ stochastically (transcriptional bursting). Library preparation also adds variation: in one run slightly more molecules are lost than in another. So the Poisson rate $\lambda$ is not fixed but varies.
 
-**The model.** If λ follows a **gamma distribution** (a natural choice for a positive quantity), the resulting counts follow a **negative binomial (NB)** distribution, also called the gamma–Poisson distribution. Its variance is
+**The model.** If $\lambda$ follows a **gamma distribution** (a natural choice for a positive quantity), the resulting counts follow a **negative binomial (NB)** distribution, also called the gamma–Poisson distribution. Its variance is
 
-```latex
+$$
 \mathrm{Var} = \mu + \frac{\mu^2}{\theta}
-```
+$$
 
-- μ is the mean and θ is the dispersion parameter (smaller θ, more overdispersion).
+- $\mu$ is the mean and $\theta$ is the dispersion parameter (smaller $\theta$, more overdispersion).
 - The quadratic term is why overdispersion is barely visible for lowly expressed genes and becomes obvious for highly expressed ones.
 - The NB is the default model for count data in genomics, much as the normal distribution is for continuous data.
 
 If you remember two technical ideas from the first half of the course, make it how Illumina sequencing works and the negative binomial as a gamma–Poisson mixture.
 
-**The practical fix: log transform.** For NB data no single simple transformation is perfect. However, `log(x + 1)` applied to depth-normalized counts is approximately variance-stabilizing for the higher counts that dominate PCA, and makes the distribution far more symmetric. The pseudocount 1 keeps zeros at zero. In scanpy: `sc.pp.log1p(adata)`. This is one reason log scales are used so widely for count data in omics.
+**The practical fix: log transform.** For NB data no single simple transformation is perfect. However, $\log(x + 1)$ applied to depth-normalized counts is approximately variance-stabilizing for the higher counts that dominate PCA, and makes the distribution far more symmetric. The pseudocount 1 keeps zeros at zero. In scanpy: `sc.pp.log1p(adata)`. This is one reason log scales are used so widely for count data in omics.
 
-**The shifted logarithm.** Written out, the transform is log(y / s + y₀), where *y* is the raw count, *s* the cell's size factor and y₀ the pseudocount. y₀ = 1 is a convention. The variance-stabilizing transform derived for the NB corresponds to a pseudocount that depends on the overdispersion and is usually fractional; with y₀ = 1, zeros map exactly to zero and the matrix stays sparse.
+**The shifted logarithm.** Written out, the transform is $\log(y / s + y_0)$, where $y$ is the raw count, $s$ the cell's size factor and $y_0$ the pseudocount. $y_0 = 1$ is a convention. The variance-stabilizing transform derived for the NB corresponds to a pseudocount that depends on the overdispersion and is usually fractional; with $y_0 = 1$, zeros map exactly to zero and the matrix stays sparse.
 
 **Where the log works poorly.** The approximation holds for genes with large counts. For low-mean genes, the log-normalized distribution is a spike at zero plus separate bumps from cells that had 1, 2, 3 counts (smeared by different size factors). It is far from normal, and this is an artifact of transforming small integers, not biology.
 
@@ -194,7 +194,7 @@ The code is trivial; the point of this lecture is to understand why each line is
 4. SVD/PCA gives the best low-rank approximation (minimum squared error = maximum variance), returning cell scores and gene loadings.
 5. PCA implicitly assumes symmetric, Gaussian-like noise, so count data must be transformed first. Center (and usually scale) genes before PCA.
 6. Sampling noise is Poisson (variance = mean). Real data are overdispersed (variance > mean) and follow a negative binomial (gamma–Poisson).
-7. Square root stabilizes Poisson variance; log(x+1) is the practical choice for NB-like data.
+7. Square root stabilizes Poisson variance; $\log(x+1)$ is the practical choice for NB-like data.
 8. Not every zero is a "dropout": UMI data are well described by the NB without zero inflation.
 9. Despite fancier methods (sctransform, Pearson residuals, GLM-PCA), log-normalization + PCA performs as well as anything in benchmarks.
 
@@ -204,14 +204,14 @@ The code is trivial; the point of this lecture is to understand why each line is
 | Library size / depth | Total counts per cell |
 | Curse of dimensionality | Concentration of distances in high-dimensional spaces |
 | Rank | Number of independent directions in which the data vary |
-| SVD | M = UΣVᵀ: rotation, scaling, rotation |
-| Singular values | Diagonal of Σ; how much each direction stretches |
+| SVD | $M = U \Sigma V^{T}$: rotation, scaling, rotation |
+| Singular values | Diagonal of $\Sigma$; how much each direction stretches |
 | PCA scores / loadings | Cell coordinates on components / gene weights of components |
 | Z-scoring | Subtract mean, divide by standard deviation |
 | Poisson distribution | Count distribution with variance equal to the mean |
 | Overdispersion | Variance greater than the mean |
-| Negative binomial | Gamma–Poisson mixture; Var = μ + μ²/θ |
-| Variance-stabilizing transformation | Transformation making variance roughly independent of the mean (√ for Poisson, log for NB-like data) |
+| Negative binomial | Gamma–Poisson mixture; $\mathrm{Var} = \mu + \mu^2/\theta$ |
+| Variance-stabilizing transformation | Transformation making variance roughly independent of the mean ($\sqrt{x}$ for Poisson, $\log(x+1)$ for NB-like data) |
 | Zero inflation | More zeros than the count model predicts |
 | GLM-PCA | PCA generalized to count likelihoods via a link function |
 

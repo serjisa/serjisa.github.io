@@ -29,6 +29,7 @@ Every commit to `main` triggers the update, whatever file it touches.
 | Photo | upload a new `static/assets/img/portrait.webp` (square) |
 | Contact icons | `static/assets/icons/*.svg` |
 | Site logo in the browser tab | `static/favicon.svg`, plus copies `static/favicon.ico`, `static/favicon-32.png` and `static/apple-touch-icon.png` (180 px, for Safari / iPhone home screen) |
+| Formula rendering (KaTeX version) | `KATEX` near the top of `website.py`; `static/assets/js/math.js` |
 | Colours, sizes, spacing | `static/assets/css/site.css` (colours are the variables at the top) |
 | Page shell: `<head>`, menu, footer | `templates/base.html` |
 
@@ -65,6 +66,11 @@ It appears at `isaev.cc/name/`. To put it in the menu, add it under `nav:` in `d
 - **Pages** are Markdown: headings, paragraphs, lists, tables, links, images, `**bold**`, `*italic*`,
   `` `code` ``, code blocks, quotes, raw HTML. The front matter between the `---` lines can set
   `title`, `permalink`, `description`, `lang` (e.g. `ru`), `redirect` and `sitemap: false`.
+- **Formulas** are written in LaTeX: `$\log(x + 1)$` inline, and `$$ ... $$` for a displayed
+  formula, either on one line or with the `$$` lines above and below it (no blank lines inside).
+  They are typeset in the browser by [KaTeX](https://katex.org), which is loaded only on pages that
+  contain a formula. A formula must not start or end with a space and its closing `$` must not be
+  followed by a digit, so prices like "$5 and $10" stay plain text; write `\$` for a literal dollar sign.
 - A line containing only `{{ hero }}`, `{{ publications }}` or `{{ software }}` inserts the
   generated block. They are used in `index.md`, `publications.md` and `code.md`.
 

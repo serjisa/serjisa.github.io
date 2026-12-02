@@ -133,14 +133,14 @@ For counting gene expression, 3′ bias is not a problem: each UMI marks one ori
 
 ## 10. PCR duplicates and UMIs
 
-**Amplification bias.** Single-cell libraries go through two PCRs (cDNA amplification and sample index PCR) starting from very little material. Ideally each cycle doubles every molecule (10 cycles ≈ 1,000×), but efficiency is below 100% and varies between molecules (length, GC content). When the starting number of molecules is small, chance in the first cycles matters a lot. A molecule that happens to be copied in cycle 1 gets a head start that is multiplied in every later cycle. The final read counts therefore no longer reflect the original numbers of molecules.
+**Amplification bias.** Single-cell libraries go through two PCRs (cDNA amplification and sample index PCR) starting from very little material. Ideally each cycle doubles every molecule (10 cycles give $2^{10} \approx 1000$ copies), but efficiency is below 100% and varies between molecules (length, GC content). When the starting number of molecules is small, chance in the first cycles matters a lot. A molecule that happens to be copied in cycle 1 gets a head start that is multiplied in every later cycle. The final read counts therefore no longer reflect the original numbers of molecules.
 
 **Why bulk-style deduplication doesn't work.** In bulk paired-end RNA-seq, two read pairs with identical start *and* end coordinates are almost certainly PCR copies of one fragment. This works because fragmentation happens before PCR, and random fragmentation rarely produces the same two ends twice. In 10x data this logic fails in both directions.
 
 - **Duplicates are missed.** The main amplification (cDNA PCR) happens *before* fragmentation. Copies of one molecule are then fragmented independently and end up with different Read 2 coordinates.
 - **Different molecules look like duplicates.** All reads start next to the poly(A) tail, so independent molecules of the same transcript have nearly the same coordinates.
 
-**UMIs (unique molecular identifiers).** Each primer on the bead carries a random UMI, so each original mRNA molecule receives its own tag before any amplification. All PCR copies of that molecule share the cell barcode, the gene and the UMI. Reads with the same barcode + gene + UMI are collapsed into one molecule. A 12-nt UMI has \~16.7 million possible sequences, so two molecules of the same gene in one cell rarely receive the same UMI by chance.
+**UMIs (unique molecular identifiers).** Each primer on the bead carries a random UMI, so each original mRNA molecule receives its own tag before any amplification. All PCR copies of that molecule share the cell barcode, the gene and the UMI. Reads with the same barcode + gene + UMI are collapsed into one molecule. A 12-nt UMI has $4^{12} \approx 1.7 \times 10^{7}$ possible sequences, so two molecules of the same gene in one cell rarely receive the same UMI by chance.
 
 The consequence for analysis: **single-cell expression is measured in UMI counts** (the number of distinct molecules per gene per cell), not read counts as in bulk.
 

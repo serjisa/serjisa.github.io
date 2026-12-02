@@ -132,6 +132,11 @@ code {
 pre { overflow-x: auto; padding: 1rem; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 4px; }
 pre code { background: none; padding: 0; }
 
+/* ---------- math ($...$ and $$...$$, typeset by KaTeX) ---------- */
+.math.display { display: block; margin: 0 0 1rem; overflow-x: auto; overflow-y: hidden; text-align: center; }
+.math.display .katex-display { margin: 0; padding: 0.4em 0.1em; }   /* the wrapper sets the spacing */
+.katex { font-size: 1.12em; }
+
 /* ---------- tables (course schedules) ---------- */
 .table-wrap { overflow-x: auto; margin: 0 -0.2em 1.5rem; padding: 0.2em; -webkit-overflow-scrolling: touch; }
 table { border-collapse: collapse; font-size: 0.95rem; min-width: 100%; }

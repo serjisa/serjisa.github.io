@@ -74,7 +74,7 @@ A cautionary example from the lecturer's own work. In a follicular lymphoma data
 
 **A general lesson.** If your data seem to show something completely new that nobody has seen before, the first hypothesis should be an artifact. It is not impossible that it's real, just much less likely.
 
-**Why doublets can be detected.** A doublet's profile is roughly the *sum* of two cells, so it also tends to have higher UMI and gene counts. Real intermediate states are not simple mixtures. A cell differentiating from state A to state B is not the average (A + B)/2: transitions usually switch on their own genes, absent from both A and B. That is the main argument for a real "bridge" population between two clusters.
+**Why doublets can be detected.** A doublet's profile is roughly the *sum* of two cells, so it also tends to have higher UMI and gene counts. Real intermediate states are not simple mixtures. A cell differentiating from state A to state B is not the average $(A + B)/2$: transitions usually switch on their own genes, absent from both A and B. That is the main argument for a real "bridge" population between two clusters.
 
 **Scrublet.**
 
@@ -103,7 +103,7 @@ In practice:
 Before doing your own QC, it is worth looking at what Cell Ranger has already reported. Cell Ranger is run with a single command (reference, FASTQ path, sample name) but takes a long time, so in class we only look at its output. Alongside the matrices it writes `web_summary.html` with three blocks of QC. Cell Ranger flags in bold any metric outside its expected range. This is useful because it's often hard to know at what value to start worrying (is 90% mapped fine? 80%?).
 
 1. **Sequencing.**
-   - **Q30 metrics:** the fraction of bases with Phred quality ≥ 30 (error probability ≤ 0.1%), separately for barcode, UMI and RNA reads.
+   - **Q30 metrics:** the fraction of bases with Phred quality $Q \geq 30$, where $Q = -10 \log_{10} P_\text{error}$ (so error probability $\leq 0.1\%$), separately for barcode, UMI and RNA reads.
    - **Valid barcodes:** the fraction of reads whose barcode matches the 10x whitelist (after error correction).
    - **Number of reads.** For planning, 10x recommends at least \~20,000 reads per cell; 20,000–50,000 is common, and more reads detect more genes. Total reads ≈ expected cells × reads per cell.
 2. **Mapping.** The fraction of reads mapped to the genome, and to exonic, intronic and intergenic regions. Low mapping often means the wrong reference (wrong species).
@@ -131,8 +131,8 @@ A good way to learn what is possible is to read scanpy's tutorials and browse it
 | `adata.X` | The main matrix: rows = cells (observations), columns = genes (variables) | n\_obs × n\_vars |
 | `adata.obs` | Data frame describing cells: sample, tissue, cluster, cell type, QC metrics… | n\_obs rows |
 | `adata.var` | Data frame describing genes: gene IDs, feature type, mitochondrial flag… | n\_vars rows |
-| `adata.obsm` | Low-dimensional representations of cells, e.g. `X_pca`, `X_umap` | n\_obs × k each |
-| `adata.varm` | Per-gene matrices, e.g. PCA loadings | n\_vars × k each |
+| `adata.obsm` | Low-dimensional representations of cells, e.g. `X_pca`, `X_umap` | n\_obs × $k$ each |
+| `adata.varm` | Per-gene matrices, e.g. PCA loadings | n\_vars × $k$ each |
 | `adata.layers` | Alternative versions of X, e.g. raw counts vs normalized values | n\_obs × n\_vars each |
 | `adata.uns` | Unstructured metadata (parameters, colour maps…) | any |
 
@@ -151,7 +151,7 @@ A good way to learn what is possible is to read scanpy's tutorials and browse it
 
 ## 10. Sparse matrices and memory
 
-Memory (RAM) is a real constraint in single-cell analysis; even servers with a terabyte of RAM fill up. Consider 20,000 genes × 1,000,000 cells = 2×10¹⁰ values. At 4 bytes per value (float32) a dense matrix needs about 80 GB, and even at 1 byte per value it needs about 20 GB.
+Memory (RAM) is a real constraint in single-cell analysis; even servers with a terabyte of RAM fill up. Consider 20,000 genes × 1,000,000 cells: $2 \times 10^{4} \cdot 10^{6} = 2 \times 10^{10}$ values. At 4 bytes per value (float32) a dense matrix needs about 80 GB, and even at 1 byte per value it needs about 20 GB.
 
 Since most values are zero, `adata.X` is usually stored as a **sparse matrix**, which records only the non-zero values and their positions. There are two common layouts:
 

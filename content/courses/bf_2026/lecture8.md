@@ -30,19 +30,19 @@ In reality, cells of one state differ more than sampling noise allows. Even a cl
 
 ## 3. Why not k-means: clustering on the graph
 
-**k-means**, familiar from machine-learning courses, assigns each point to the nearest of K centroids, choosing centroids to minimize the total squared distance. It has two problems here.
+**k-means**, familiar from machine-learning courses, assigns each point to the nearest of $K$ centroids, choosing centroids to minimize the total squared distance. It has two problems here.
 
-- **K must be chosen in advance.** Heuristics exist, but none works reliably.
+- **$K$ must be chosen in advance.** Heuristics exist, but none works reliably.
 - **It assumes compact, roughly spherical clusters.** Imagine two elongated clouds lying side by side, separated by a gap. Biologically we want to split them along the gap: within each cloud there is a continuous spectrum of states, so its cells plausibly convert into each other, while crossing the gap is much less likely. k-means, which only looks at distances to centroids, may instead cut both clouds across their length, because points at the two ends of one cloud are farther apart than points on either side of the gap.
 
 The intuition we want — continuity, neighbours, gradual transitions — is the manifold intuition from Lecture 6. So single-cell data are usually clustered with **community detection** on the kNN graph, which approximates the manifold. Because UMAP and clustering use the same graph, they usually agree: a clear cluster is a clear island on the UMAP. Still, cluster on the graph, not on UMAP coordinates.
 
 ## 4. Making the graph symmetric
 
-A kNN graph is **directed**. Take one isolated point and a tight group of three points, with k = 2. The isolated point's two nearest neighbours are in the group, but for each point in the group, its two nearest neighbours are the other two group members. So edges go from the isolated point to the group, but none come back. Community detection methods need an undirected (symmetric) graph, so the kNN graph has to be symmetrized.
+A kNN graph is **directed**. Take one isolated point and a tight group of three points, with $k = 2$. The isolated point's two nearest neighbours are in the group, but for each point in the group, its two nearest neighbours are the other two group members. So edges go from the isolated point to the group, but none come back. Community detection methods need an undirected (symmetric) graph, so the kNN graph has to be symmetrized.
 
 - **Ignore direction.** The simplest option: keep an edge if it exists in either direction.
-- **Shared nearest neighbours (SNN).** Weight the edge between two cells by the overlap of their neighbour sets, measured by the **Jaccard index**: size of the intersection divided by size of the union. Identical neighbour sets give weight 1, disjoint sets 0. Seurat uses this graph. A quirk: two points on opposite sides of a small group can have identical neighbour sets (the group) and get a strong edge, although they are not each other's neighbours.
+- **Shared nearest neighbours (SNN).** Weight the edge between two cells by the overlap of their neighbour sets, measured by the **Jaccard index** $|N_i \cap N_j| \,/\, |N_i \cup N_j|$, where $N_i$ is the neighbour set of cell $i$: size of the intersection divided by size of the union. Identical neighbour sets give weight 1, disjoint sets 0. Seurat uses this graph. A quirk: two points on opposite sides of a small group can have identical neighbour sets (the group) and get a strong edge, although they are not each other's neighbours.
 - **UMAP connectivities.** scanpy's `sc.pp.neighbors` computes the graph used by UMAP and stores it as `adata.obsp["connectivities"]`. Each cell's distances to its neighbours are converted to edge weights with a per-cell scale (so that dense and sparse regions are treated alike, as in Lecture 6), and the two directions are combined into one symmetric weight. This is the default graph for clustering in scanpy; "connectivities" in scanpy and in papers using it almost always means this graph.
 
 Graphs are stored as sparse cells × cells matrices, with nonzero entries for edges.
@@ -51,14 +51,14 @@ Graphs are stored as sparse cells × cells matrices, with nonzero entries for ed
 
 A clustering is a labelling of the vertices. To choose between labellings we need an **objective function** that scores them. (k-means, for example, minimizes total squared distance to centroids.) Community detection uses **modularity**: a good partition has many edges within communities and few between them, compared with what a random graph with the same vertex degrees would give.
 
-```latex
+$$
 Q = \frac{1}{2m}\sum_{i,j}\left[A_{ij} - \gamma\,\frac{k_i k_j}{2m}\right]\delta(c_i, c_j)
-```
+$$
 
-- A is the adjacency matrix, k\_i the degree of vertex i, m the total number of edges, and δ(c\_i, c\_j) = 1 if i and j are in the same community.
-- The term k\_i k\_j / 2m is the expected number of edges between i and j in a random graph with the same degrees. So modularity rewards edges inside communities beyond what chance would give.
+- $A$ is the adjacency matrix, $k_i$ the degree of vertex $i$, $m$ the total number of edges, and $\delta(c_i, c_j) = 1$ if $i$ and $j$ are in the same community (0 otherwise).
+- The term $k_i k_j / (2m)$ is the expected number of edges between $i$ and $j$ in a random graph with the same degrees. So modularity rewards edges inside communities beyond what chance would give.
 
-**Resolution (γ).** The same graph can be partitioned at different levels. Two separate components are clearly two communities, but a component made of two dense parts connected by a few edges can be one community or two. The **resolution** parameter γ sets how strongly edges between communities are penalized. Higher resolution gives more, smaller clusters; lower resolution gives fewer, larger ones.
+**Resolution ($\gamma$).** The same graph can be partitioned at different levels. Two separate components are clearly two communities, but a component made of two dense parts connected by a few edges can be one community or two. The **resolution** parameter $\gamma$ sets how strongly edges between communities are penalized. Higher resolution gives more, smaller clusters; lower resolution gives fewer, larger ones.
 
 **Finding the partition.** Scoring a given partition is easy, but finding the partition with maximum modularity is NP-hard. Heuristic algorithms are used instead:
 
@@ -127,7 +127,7 @@ The second framing tests each gene for differential expression between the clust
 
 The rank-sum test is a good default.
 
-**The two framings are almost the same.** The Mann–Whitney U statistic divided by the product of the group sizes *is* the AUC. Ranking genes by the Wilcoxon score therefore ranks them essentially as the AUC would. The AUC is easy to compute in Python (e.g., `sklearn.metrics.roc_auc_score`) but isn't reported by scanpy's marker function. The practical choice is simply `sc.tl.rank_genes_groups(adata, "leiden", method="wilcoxon")`.
+**The two framings are almost the same.** The Mann–Whitney $U$ statistic divided by the product of the group sizes *is* the AUC: $\mathrm{AUC} = U / (n_1 n_2)$. Ranking genes by the Wilcoxon score therefore ranks them essentially as the AUC would. The AUC is easy to compute in Python (e.g., `sklearn.metrics.roc_auc_score`) but isn't reported by scanpy's marker function. The practical choice is simply `sc.tl.rank_genes_groups(adata, "leiden", method="wilcoxon")`.
 
 **One-vs-rest has a limitation.** The most useful fact about a T-cell subcluster is that it expresses *CD3E*. But *CD3E* is also expressed by half the dataset, so it is not a top marker for that subcluster vs the rest. A hierarchical strategy works better: find markers for a few large clusters first (*CD3E* comes out for T cells), then find markers between subclusters within each one. Some tools do this systematically. The web application of Pagoda2, for instance, clusters hierarchically and shows the differential expression between the two branches at each node.
 
@@ -135,14 +135,14 @@ The rank-sum test is a good default.
 
 AUC gives no p-value, so how good is a marker with AUC 0.8, or 0.6? It is tempting to use differential expression instead, because it gives p-values. These p-values are not valid.
 
-**The problem.** Take a single blob of pure noise in two genes and split it with k-means, K = 2. The two halves will differ significantly in one gene or both, because the split was made along those genes. The difference is statistically real, but it means nothing biologically. Clustering used the expression data to define the groups, and the test then uses the same data to compare them. This is **double dipping** (circular analysis): whatever the data, it produces "significant" differences.
+**The problem.** Take a single blob of pure noise in two genes and split it with k-means, $K = 2$. The two halves will differ significantly in one gene or both, because the split was made along those genes. The difference is statistically real, but it means nothing biologically. Clustering used the expression data to define the groups, and the test then uses the same data to compare them. This is **double dipping** (circular analysis): whatever the data, it produces "significant" differences.
 
 The test is valid when the grouping does not depend on the expression data, for example cells from patient 1 vs patient 2.
 
 **What to do in practice.**
 
 - Use marker p-values (like AUC values) only to **rank** genes, not as evidence.
-- "These are CD8 T cells because *CD8A* has p = 10⁻⁵⁰ in our differential expression" is not a valid argument. The argument is the known biology of the markers.
+- "These are CD8 T cells because *CD8A* has $p = 10^{-50}$ in our differential expression" is not a valid argument. The argument is the known biology of the markers.
 - Methods exist that split the counts into independent parts, one for clustering and one for testing (count splitting / data thinning), when a valid test is genuinely needed.
 
 ## 10. Comparing conditions: pseudobulk
@@ -235,7 +235,7 @@ sc.get.rank_genes_groups_df(adata, group="17").head(10)
 
 - Annotation is usually a prerequisite for the real question (composition, states, comparisons), not the goal itself.
 - Cell types vs states: states interconvert, types rarely do. Clusters are groups of cells differing mostly by noise, but extra biological variation is everywhere, so clustering is partly subjective.
-- Single-cell data are clustered by community detection on the (symmetrized) kNN graph, which follows the manifold. k-means assumes compact blobs and a known K.
+- Single-cell data are clustered by community detection on the (symmetrized) kNN graph, which follows the manifold. k-means assumes compact blobs and a known $K$.
 - Leiden maximizes modularity. Higher resolution gives more clusters. There is no formula for the right resolution, and rare populations may need higher resolution or subclustering.
 - Annotate with known markers first, then use data-driven markers (AUC, Wilcoxon) for unknown clusters, ideally hierarchically.
 - Marker p-values suffer from double dipping: use them for ranking only, never as evidence.
@@ -251,7 +251,7 @@ sc.get.rank_genes_groups_df(adata, group="17").head(10)
 | SNN graph | Edge weight = Jaccard overlap of two cells' neighbour sets |
 | Connectivities | scanpy's symmetric, weighted kNN graph from the UMAP algorithm |
 | Modularity | Edges within communities beyond those expected by chance |
-| Resolution (γ) | Modularity parameter; higher values give more clusters |
+| Resolution ($\gamma$) | Modularity parameter; higher values give more clusters |
 | Leiden / Louvain | Heuristic modularity-maximization algorithms |
 | Marker gene | Gene distinguishing a cluster from other cells |
 | ROC curve / AUC | TPR vs FPR across thresholds / area under it |

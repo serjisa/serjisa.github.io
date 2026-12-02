@@ -26,10 +26,10 @@ General read quality control (FastQC and similar tools) belongs to an NGS course
 
 The two words are often used interchangeably, but they describe different procedures.
 
-- **Alignment** in the classical sense finds the best global (Needleman–Wunsch) or local (Smith–Waterman) alignment of two sequences by dynamic programming. It makes no assumption about how similar they are, and it costs O(m·n) for sequences of lengths m and n. One read against a mammalian genome takes seconds. Millions of reads would take on the order of a million seconds — weeks.
+- **Alignment** in the classical sense finds the best global (Needleman–Wunsch) or local (Smith–Waterman) alignment of two sequences by dynamic programming. It makes no assumption about how similar they are, and it costs $O(mn)$ for sequences of lengths $m$ and $n$. One read against a mammalian genome takes seconds. Millions of reads would take on the order of a million seconds — weeks.
 - **Mapping** uses the fact that a read is almost identical to some piece of the reference: ideally it is an exact substring. So the problem becomes *finding a substring in a string*, which can be done very fast if the reference is prepared in advance.
 
-**The dictionary analogy.** Finding a word in an unsorted list of words means reading the whole list. In a sorted dictionary, binary search takes about log(N) steps. Read mappers do the same: they build an **index** of the reference — a suffix array, an FM-index (based on the Burrows–Wheeler transform), or similar. With a suffix tree, search time depends only on the length of the read, not of the genome. Suffix trees take too much memory for whole genomes, though, so practical tools use suffix arrays or FM-indexes.
+**The dictionary analogy.** Finding a word in an unsorted list of words means reading the whole list. In a sorted dictionary of $N$ words, binary search takes about $\log_2 N$ steps. Read mappers do the same: they build an **index** of the reference — a suffix array, an FM-index (based on the Burrows–Wheeler transform), or similar. With a suffix tree, search time depends only on the length of the read, not of the genome. Suffix trees take too much memory for whole genomes, though, so practical tools use suffix arrays or FM-indexes.
 
 **The trade-off: building the index.** Indexing is often the slowest single step — typically an hour or so, not weeks. But it is done once per genome version and reused for every sample, and pre-built indexes for common organisms can often be downloaded.
 
@@ -60,7 +60,7 @@ Whatever the reference, an RNA-seq aligner must handle splicing: a read can span
 - **Mapping to the wrong species.** Rodents, for example, evolve fast, and the long branches on their phylogenetic tree mean many substitutions per site.
 - **Bisulfite sequencing.** Unmethylated cytosines are converted to uracil and read as T, while methylated cytosines stay C. Most cytosines in the genome are unmethylated, so many positions differ from the reference. Bisulfite reads therefore need specialized aligners (e.g., Bismark) that work on in-silico converted genomes.
 
-Why not use very short seeds to be tolerant of differences? Because short seeds occur everywhere by chance. A 4-nt word has 4⁴ = 256 variants, so in a \~3×10⁹-nt genome each one occurs millions of times, and every such hit would have to be extended. Long seeds are fast but sensitive to differences; short seeds are tolerant but slow.
+Why not use very short seeds to be tolerant of differences? Because short seeds occur everywhere by chance. A 4-nt word has $4^4 = 256$ variants, so in a $\sim 3 \times 10^{9}$-nt genome each one occurs millions of times, and every such hit would have to be extended. Long seeds are fast but sensitive to differences; short seeds are tolerant but slow.
 
 ## 5. Do you need adapter trimming?
 
@@ -94,7 +94,7 @@ Storing each read as a gapped alignment against a whole chromosome (as in FASTA 
 
 Example: `30M2000N70M` = 30 aligned bases, a 2,000-nt intron, then 70 aligned bases. Mismatches inside M blocks are recorded in tags (NM = edit distance, MD = which bases differ).
 
-**MAPQ** is not a measure of how well the read matches. It measures how confident the aligner is that the read is placed in the *right location*: MAPQ = −10·log₁₀ P(wrong position). A read that matches perfectly but equally well in two places gets a low MAPQ. STAR uses only a few values: 255 = unique, 3 = two loci, 1 = three or four, 0 = more than four.
+**MAPQ** is not a measure of how well the read matches. It measures how confident the aligner is that the read is placed in the *right location*: $\mathrm{MAPQ} = -10 \log_{10} P(\text{wrong position})$. A read that matches perfectly but equally well in two places gets a low MAPQ. STAR uses only a few values: 255 = unique, 3 = two loci, 1 = three or four, 0 = more than four.
 
 **Soft rather than hard clipping.** With soft clipping, a BAM file keeps the full read sequence and its base qualities. If it also contains the unmapped reads, the original FASTQ can be fully reconstructed from it, which has rescued more than one project whose FASTQ files were lost. Note that STAR does not write unmapped reads to the BAM by default (`--outSAMunmapped Within` enables this). This is also why the SRA accepts BAM submissions that include unmapped reads.
 
@@ -186,7 +186,7 @@ For most experiments the alignment itself is never looked at; what you need is t
 
 **How kallisto works.**
 
-1. **Index the transcriptome**, not the genome. kallisto builds a k-mer index (k = 31) of all annotated transcripts.
+1. **Index the transcriptome**, not the genome. kallisto builds a k-mer index ($k = 31$) of all annotated transcripts.
 2. **Pseudoalign each read.** kallisto looks up the read's k-mers and finds the set of transcripts **compatible** with all of them. It does not determine the exact position or base-level alignment — hence "pseudo". No splicing search is needed, because transcripts are already spliced.
 3. **Group reads into equivalence classes**: reads compatible with the same set of transcripts.
 4. **Run EM** (Section 11) over transcripts to estimate their abundances. kallisto doesn't care whether compatible transcripts belong to one gene or to different genes. Gene-level values are obtained afterwards by summing transcripts.

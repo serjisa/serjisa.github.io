@@ -76,7 +76,7 @@ A practical difference: modern implementations of both work from a **kNN graph**
 
 **Number of neighbours** (`n_neighbors`). Typically 15–30 (scanpy default 15, Seurat 30). Very small values make the embedding reflect only the most local structure and produce artifacts. Within a reasonable range, results change little.
 
-**`min_dist`** (and `spread`). UMAP's original parameters *a* and *b* shape the low-dimensional similarity kernel; implementations derive them from the user-facing `min_dist` and `spread`. `min_dist` controls how tightly points pack: 0.1 gives very compact clusters, 0.5 looser blobs. Defaults differ: 0.5 in scanpy, 0.3 in Seurat — one reason the same data can look slightly different in the two. Choose whatever reads best; it is a visual setting.
+**`min_dist`** (and `spread`). UMAP's original parameters $a$ and $b$ shape the low-dimensional similarity kernel; implementations derive them from the user-facing `min_dist` and `spread`. `min_dist` controls how tightly points pack: 0.1 gives very compact clusters, 0.5 looser blobs. Defaults differ: 0.5 in scanpy, 0.3 in Seurat — one reason the same data can look slightly different in the two. Choose whatever reads best; it is a visual setting.
 
 **Spurious clusters.** With aggressive settings (strong attraction, few neighbours), these methods can split pure noise into convincing-looking clusters. On simulated data with no structure at all, random fluctuations get amplified into islands. Be very cautious about interpreting small separated groups.
 
@@ -121,11 +121,11 @@ The practical runs in Google Colab (a GPU runtime is needed only for the GLM-PCA
 
 **Count distributions of single genes.** *MALAT1*, a very highly expressed long non-coding RNA, has a broad distribution of large counts. *CD4* is mostly zeros, with occasional 1s and 2s. The *CD4* picture is the typical one, consistent with a negative binomial with a small mean.
 
-**Mean–variance plot.** For every gene, plot log10(variance) against log10(mean). At low means, variance ≈ mean (Poisson-like). At higher means, variance grows much faster: overdispersion. Two components add up here: the technical gamma–Poisson variability from Lecture 5, and real biological differences between cells. Genes whose variance lies clearly **above the overall trend** vary more than the null model predicts, and these are the biologically interesting ones. Selecting them is the idea behind **highly variable genes**.
+**Mean–variance plot.** For every gene, plot $\log_{10}(\text{variance})$ against $\log_{10}(\text{mean})$. At low means, variance ≈ mean (Poisson-like). At higher means, variance grows much faster: overdispersion. Two components add up here: the technical gamma–Poisson variability from Lecture 5, and real biological differences between cells. Genes whose variance lies clearly **above the overall trend** vary more than the null model predicts, and these are the biologically interesting ones. Selecting them is the idea behind **highly variable genes**.
 
 **Normalization.** Divide each cell's counts by its total and multiply by a common target. Here the target is the median total count (≈5,493), so a typical cell keeps its scale (`sc.pp.normalize_total`; with no target given, it uses the median). After scaling, counts are no longer integers. For a low-expression gene such as *CD14*, the histogram (with a log y-axis) shows separate bumps around what were 1, 2, 3 counts, smeared by different scale factors, which merge at higher values.
 
-**Log transform.** `sc.pp.log1p` computes ln(x + 1). After it:
+**Log transform.** `sc.pp.log1p` computes $\ln(x + 1)$. After it:
 
 - *MALAT1* looks roughly normal (with some real heterogeneity).
 - *CD4* does not: a spike at zero plus separate bumps inherited from the 1-, 2-, 3-count groups. This is the low-count artifact from Lecture 5. The spike at zero is often misread as "zero inflation" or "dropouts", but it is what a negative binomial with a small mean looks like after the log.
@@ -153,7 +153,7 @@ The practical runs in Google Colab (a GPU runtime is needed only for the GLM-PCA
 
 Even two PCs separate the main populations reasonably, but UMAP shows the structure in more detail.
 
-**kNN graph and UMAP.** `sc.pp.neighbors(adata)` builds the kNN graph on the PCs and stores it in `adata.obsp` (distances and connectivities). `sc.tl.umap(adata, min_dist=0.3)` lays it out. A kNN graph keeps only distances to each cell's k nearest neighbours and discards everything else. It is a discrete approximation of the manifold: once you work with the graph, you have committed to local structure only.
+**kNN graph and UMAP.** `sc.pp.neighbors(adata)` builds the kNN graph on the PCs and stores it in `adata.obsp` (distances and connectivities). `sc.tl.umap(adata, min_dist=0.3)` lays it out. A kNN graph keeps only distances to each cell's $k$ nearest neighbours and discards everything else. It is a discrete approximation of the manifold: once you work with the graph, you have committed to local structure only.
 
 **Batch effect.** Coloring the UMAP by donor shows that cells of the same type split by donor. Without that coloring, you would likely call these separate clusters. The split is not a UMAP artifact: UMAP was computed from the PCs, so the separation is present in PCA space too. This donor-driven variation is a **batch effect**, the topic of the next lecture.
 
@@ -198,7 +198,7 @@ sc.pl.umap(adata, color=["donor", "doublet_score", "CD3E", "CD14"])
 | Neighbour embedding | Family of methods (t-SNE, UMAP, ForceAtlas2) that place kNN-graph neighbours close together in 2D |
 | Perplexity | t-SNE setting for the effective number of neighbours per point |
 | Exaggeration | t-SNE factor that multiplies attractive forces; higher values give more compact, UMAP-like clusters |
-| kNN graph | Graph connecting each cell to its k nearest neighbours; an approximation of the manifold |
+| kNN graph | Graph connecting each cell to its $k$ nearest neighbours; an approximation of the manifold |
 | `min_dist` | UMAP setting for how tightly points pack in 2D |
 | Highly variable genes | Genes whose variance exceeds what the mean–variance trend predicts |
 | Batch effect | Variation driven by sample, donor or processing rather than biology of interest |

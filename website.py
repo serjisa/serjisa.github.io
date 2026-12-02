@@ -12,6 +12,10 @@ Where things live (see README.md for how to edit them):
 
 A Markdown line that is only {{ hero }}, {{ publications }} or {{ software }} is replaced by
 the generated block (home-page header, publication list, package list).
+
+Math is written in LaTeX: $...$ inline, $$...$$ for a displayed formula (on its own lines, or
+inline). The TeX source goes into the page unchanged and KaTeX typesets it in the browser;
+KaTeX is loaded only on pages that contain math. Write \$ for a literal dollar sign.
 """
 
 import html
@@ -29,6 +33,7 @@ ROOT = Path(__file__).resolve().parent
 CONTENT, DATA, TEMPLATES, STATIC = (ROOT / d for d in ("content", "data", "templates", "static"))
 PAPERS = DATA / "papers"   # PDFs; only those named by `pdf:` in publications.yml are published, at /papers/
 OUT = ROOT / "_site"
+KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.22/dist"   # math typesetting, loaded only where needed
 
 
 
@@ -175,6 +180,19 @@ def slugify(text):
     return re.sub(r"[\s_]+", "-", text).strip("-") or "section"
 
 
+# $$...$$ or $...$. A single $ opens only before a non-space and closes only after a non-space
+# and before a non-digit, so prices like "$5 and $10" stay plain text. \$ is a literal dollar.
+# Inline math cannot contain a backtick, so `code with $` is never swallowed.
+_MATH = (r"(?<!\\)\$\$(.+?)\$\$"
+         r"|(?<!\\)\$(?=[^\s$])((?:\\.|[^$\\`])+?)(?<=[^\s\\])\$(?!\d)")
+
+
+def math_html(tex, display, tag="span"):
+    """A formula as its TeX source; static/assets/js/math.js typesets it with KaTeX."""
+    return '<%s class="math %s">%s</%s>' % (tag, "display" if display else "inline",
+                                            html.escape(tex.strip(), quote=False), tag)
+
+
 def inline(text):
     """Render inline Markdown to HTML."""
     stash = []
@@ -183,9 +201,17 @@ def inline(text):
         stash.append(s)
         return "\x00%d\x00" % (len(stash) - 1)
 
-    # backslash escapes and code spans first, so nothing inside them is touched
-    text = re.sub(r"\\([\\`*_{}\[\]()#+\-.!|~<>])", lambda m: keep(html.escape(m.group(1))), text)
-    text = re.sub(r"(`+)(.+?)\1", lambda m: keep("<code>%s</code>" % html.escape(m.group(2).strip())), text)
+    # backslash escapes, code spans and math first, left to right, so nothing inside them is touched
+    def protect(m):
+        if m.group(1) is not None:
+            return keep(html.escape(m.group(1)))
+        if m.group(2):
+            return keep("<code>%s</code>" % html.escape(m.group(3).strip()))
+        if m.group(4) is not None:
+            return keep(math_html(m.group(4), True))
+        return keep(math_html(m.group(5), False))
+
+    text = re.sub(r"\\([\\`*_{}\[\]()#+\-.!|~<>$])|(`+)(.+?)\2|" + _MATH, protect, text, flags=re.S)
     # raw inline HTML tags and autolinks
     text = re.sub(r"<(https?://[^>\s]+)>", lambda m: keep('<a href="%s">%s</a>' % (
         html.escape(m.group(1)), html.escape(m.group(1)))), text)
@@ -226,7 +252,8 @@ def _split_row(line):
         line = line[1:]
     if line.endswith("|") and not line.endswith("\\|"):
         line = line[:-1]
-    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line)]
+    line = re.sub(_MATH, lambda m: m.group(0).replace("|", "\x01"), line)   # |x| in math is not a column
+    return [c.strip().replace("\\|", "|").replace("\x01", "|") for c in re.split(r"(?<!\\)\|", line)]
 
 
 def markdown(text, shortcodes=None):
@@ -236,7 +263,7 @@ def markdown(text, shortcodes=None):
 
 def _starts_block(line):
     s = line.strip()
-    return (not s or s.startswith(("#", ">", "```", "~~~", "<")) or _HR_RE.match(line)
+    return (not s or s.startswith(("#", ">", "```", "~~~", "<", "$$")) or _HR_RE.match(line)
             or _LIST_RE.match(line) and _LIST_RE.match(line).group(4).strip()
             or _SHORTCODE_RE.match(s))
 
@@ -255,6 +282,22 @@ def _blocks(lines, shortcodes):
             out.append(shortcodes[name]() if name in shortcodes else
                        "<!-- unknown shortcode %s -->" % html.escape(name))
             i += 1
+            continue
+        rest = s[2:].rstrip()
+        if s.startswith("$$") and ("$$" not in rest or rest.endswith("$$")):
+            # displayed formula: $$ ... $$ on one line or spread over several (no blank lines inside)
+            if rest.endswith("$$"):
+                tex = rest[:-2]
+                i += 1
+            else:
+                body = [rest]
+                i += 1
+                while i < n and lines[i].strip() and not lines[i].rstrip().endswith("$$"):
+                    body.append(lines[i]); i += 1
+                if i < n and lines[i].strip():
+                    body.append(lines[i].rstrip()[:-2]); i += 1
+                tex = "\n".join(body)
+            out.append(math_html(tex, True, "div"))
             continue
         if s.startswith(("```", "~~~")):
             fence, lang = s[:3], s[3:].strip()
@@ -509,6 +552,13 @@ def render_page(meta, body, data, template, updated):
     base = str(site.get("url", "")).rstrip("/")
     title = meta.get("title")
     shortcodes = {key: partial(func, data) for key, func in SHORTCODES.items()}
+    content = markdown(body, shortcodes)
+    math = ""
+    if 'class="math ' in content:
+        math = ('\n  <link rel="stylesheet" href="%s/katex.min.css" crossorigin="anonymous">\n'
+                '  <script defer src="%s/katex.min.js" crossorigin="anonymous"></script>\n'
+                '  <script defer src="/assets/js/math.js?v=%d"></script>'
+                % (KATEX, KATEX, int((STATIC / "assets" / "js" / "math.js").stat().st_mtime)))
     values = {
         "lang": esc(meta.get("lang") or site.get("lang") or "en"),
         "title": esc(name if permalink == "/" or not title else "%s | %s" % (str(title)[:1].upper() + str(title)[1:], name)),
@@ -518,7 +568,8 @@ def render_page(meta, body, data, template, updated):
         "name": esc(name),
         "brand": "%s <b>%s</b>" % (esc(first.lower()), esc(last.lower())),
         "nav": "\n      ".join(nav),
-        "content": markdown(body, shortcodes),
+        "content": content,
+        "math": math,
         "body_class": esc(meta.get("layout") or "page"),
         "year": str(updated.year),
         "updated": "%d %s" % (updated.day, updated.strftime("%B %Y")),
