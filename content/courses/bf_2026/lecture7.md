@@ -128,6 +128,8 @@ Each correction step is linear within a cluster, but because cells are moved by 
 
 **Sensitivity.** Unlike UMAP, where 20 or 50 PCs give nearly the same picture, Harmony's result can change noticeably with the number of PCs it receives, because of the iterative clustering.
 
+**Parameters.** Harmony has two main hyperparameters. **θ (theta)** sets the strength of the diversity penalty: higher values push harder toward clusters that mix batches, i.e., stronger integration. **λ (lambda)** regularizes the correction itself (a ridge penalty): smaller values allow larger, more aggressive corrections. Documentation gives only a rough idea of their effect. A real feel for them comes from integrating several datasets with different settings and watching what changes, which is one reason to learn one method well rather than trying many superficially.
+
 ## 9. Expression level: Seurat anchors
 
 The third option is to correct the expression values themselves, after which the whole pipeline (PCA, graph, clustering, UMAP) is rerun on corrected data. The classic example is **Seurat v3 integration** (Stuart et al., 2019), built on mutual nearest neighbours.
@@ -138,11 +140,13 @@ The third option is to correct the expression values themselves, after which the
 
 This requires one dataset to serve as a **reference** that others are corrected to (or a common average). Newer Seurat versions perform integration in a low-dimensional space (e.g., the PCA space) rather than on the full expression matrix, but the logic of anchors and correction vectors is the same.
 
-**A caution.** Corrected expression values are fine for visualization and clustering, but they are no longer counts and are not independent measurements. For differential expression, use the original counts with batch included in the statistical model, not the corrected values.
+**A caution.** Corrected expression values are fine for visualization and clustering, but they are no longer counts and are not independent measurements. For differential expression between conditions, use the original counts aggregated per sample (pseudobulk, Lecture 8), with batch included in the statistical model, not the corrected values.
 
 ## 10. Choosing a method
 
 Systematic benchmarks of batch correction exist (e.g., Tran et al., 2020; Luecken et al., 2022). Some methods are clearly worse on average than others, but there is no universal winner: whether Seurat or Harmony works better depends on the dataset, and the packages keep changing. More fundamentally, there is no agreed definition of what a batch effect *is*, so any benchmark rests on a subjective choice of what should and should not be merged.
+
+Practical constraints matter too. Harmony is fast and memory-efficient even on very large datasets. Seurat integration sometimes works better, but its older versions scaled poorly: datasets of a few hundred thousand cells could require enormous amounts of memory.
 
 A practical approach:
 
